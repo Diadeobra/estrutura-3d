@@ -608,9 +608,18 @@ function anel(p){fol.querySelector('.do-anel i').style.transform='scaleX('+p+')'
 async function foto(){if(fazendo)return;fazendo=true;cancela=false;var r=RD.on&&RD.pode(),n=0;abre(r?'Renderizando a foto…':'Tirando a foto…',r?(quali?'Qualidade alta: pode levar um minuto no celular.':'Alguns segundos. Não mexa na vista.'):'');
  await new Promise(function(a){setTimeout(a,60)});
  try{var f=r?await RD.fotoRender(function(p){anel(p);el('do-fs').textContent=Math.round(p*100)+' %'+(quali?' · qualidade alta':'')},function(){return cancela}):await RD.fotoTec();
-  if(!f||cancela)return;if(!f.b)throw new Error('png');var nome='residencia-copacabana-'+(r?'render':'3d')+'-'+new Date().toISOString().slice(0,16).replace(/[-:T]/g,'')+'.png';arq=new File([f.b],nome,{type:'image/png'});url=URL.createObjectURL(f.b);
+  if(!f||cancela)return;if(!f.b)throw new Error('png');f.b=await selo(f.b,f.w,f.h,r);if(cancela)return;var nome='residencia-copacabana-'+(r?'render':'3d')+'-'+new Date().toISOString().slice(0,16).replace(/[-:T]/g,'')+'.png';arq=new File([f.b],nome,{type:'image/png'});url=URL.createObjectURL(f.b);
   var im=el('do-img');im.src=url;try{await im.decode()}catch(e){}if(cancela)return;im.hidden=false;fol.querySelector('.do-esp2').hidden=true;var sh=!!(navigator.canShare&&navigator.canShare({files:[arq]}));el('do-comp').hidden=!sh;el('do-baixa').hidden=false;el('do-baixa').className=sh?'':'do-pri';el('do-fd').hidden=false;el('do-fd').textContent=f.w+' × '+f.h+' px · '+(f.b.size/1048576).toFixed(1).replace('.',',')+' MB'+(r?' · acabamentos ilustrativos':'')+(sh?' · no iPhone, também dá para tocar e segurar a imagem':'');el('do-fecha').lastChild.textContent='Fechar';(sh?el('do-comp'):el('do-baixa')).focus({preventScroll:true})}
  catch(e){console.warn('foto',e&&e.message);some();DO.avisa('Não deu para gerar a foto neste aparelho. Tente na qualidade Normal.')}finally{fazendo=false}}
+/* selo no canto da foto: logo Dia de Obra + aviso (ilustrativo no render) */
+function img(src){return new Promise(function(ok,no){var i=new Image;i.onload=function(){ok(i)};i.onerror=no;i.src=src})}
+async function selo(b,w,h,r){try{var fo=document.createElement('canvas');fo.width=w;fo.height=h;var c=fo.getContext('2d'),bm=await img(URL.createObjectURL(b));c.drawImage(bm,0,0,w,h);URL.revokeObjectURL(bm.src);
+ try{await document.fonts.load('700 40px Archivo')}catch(e){}var lg=await img(document.querySelector('.do-logo').src),u=Math.min(w,h),ph=Math.round(u*.06),m=Math.round(u*.028),lh=ph*.56,lw=lg.width*lh/lg.height,fs=Math.round(ph*.27),tx=r?'Ilustrativo · estudo, sem ART':'Estudo, sem ART · não executar';
+ c.font='700 '+fs+'px Archivo, -apple-system, Arial, sans-serif';var tw=c.measureText(tx).width,pd=ph*.34,sep=ph*.32,pw=pd+lw+sep*2+1+tw+pd,x=m,y=h-m-ph;
+ c.fillStyle='rgba(62,6,9,.80)';c.beginPath();if(c.roundRect)c.roundRect(x,y,pw,ph,ph/2);else c.rect(x,y,pw,ph);c.fill();
+ c.drawImage(lg,x+pd,y+(ph-lh)/2,lw,lh);c.fillStyle='rgba(251,241,220,.45)';c.fillRect(x+pd+lw+sep,y+ph*.22,Math.max(1,u/900),ph*.56);
+ c.fillStyle='#FBF1DC';c.textBaseline='middle';c.fillText(tx,x+pd+lw+sep*2+1,y+ph/2+fs*.04);
+ var nb=await new Promise(function(ok){fo.toBlob(ok,'image/png')});fo.width=fo.height=1;return nb||b}catch(e){console.warn('selo',e&&e.message);return b}}
 el('do-foto').onclick=foto;el('ft').onclick=foto;el('ft').textContent='Tirar foto';el('do-fecha').onclick=some;fol.querySelector('.do-fundo').onclick=function(){if(!fazendo)some()};
 el('do-comp').onclick=function(){navigator.share({files:[arq],title:document.title}).catch(function(e){if(e&&e.name!='AbortError')DO.avisa('Não abriu o compartilhar. Use Baixar PNG.')})};
 el('do-baixa').onclick=function(){var a=document.createElement('a');a.href=url;a.download=arq.name;B.append(a);a.click();a.remove()};
